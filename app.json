@@ -42,7 +42,8 @@
         }
       ],
       "expo-notifications",
-      "./plugins/withoutPush"
+      "./plugins/withoutPush",
+      "./plugins/withPortraitOptional"
     ]
   }
 }

@@ -51,6 +51,15 @@ export const dLabel = (s) => {
   const n = dayDiff(s, todayStr());
   return n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`;
 };
+// D-day는 기간 일정이면 시작하는 날 기준, 기간 중이면 '진행 중'
+export const dTarget = (e) => (e.start && e.start < e.date ? e.start : e.date);
+export const dText = (e) => {
+  const t = todayStr();
+  if (e.start && e.start < e.date && e.start <= t && t <= e.date) return '진행 중';
+  return dLabel(dTarget(e));
+};
+// 상단 D-day 칩에 띄울지: 직접 정한 값, 없으면 기간·마감 일정은 기본으로 표시
+export const isPinned = (e) => (e.pinD === undefined ? e.kind === 'due' : !!e.pinD);
 export const md = (s) => {
   const d = D(s);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;

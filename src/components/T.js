@@ -35,6 +35,17 @@ export const Text = forwardRef(function Text(props, ref) {
   return <RNText ref={ref} {...props} style={withFont(props.style)} />;
 });
 
+// 아이폰 키보드가 "..."을 말줄임표 한 글자(…)로 바꾸면 SUITE 글꼴에서 붕 떠 보여서, 원래 점 세 개로 되돌림
+const fixDots = (t) => (t && t.includes('\u2026') ? t.replace(/\u2026/g, '...') : t);
+
 export const TextInput = forwardRef(function TextInput(props, ref) {
-  return <RNTextInput ref={ref} {...props} style={withFont(props.style)} />;
+  const { onChangeText } = props;
+  return (
+    <RNTextInput
+      ref={ref}
+      {...props}
+      onChangeText={onChangeText ? (t) => onChangeText(fixDots(t)) : undefined}
+      style={withFont(props.style)}
+    />
+  );
 });
