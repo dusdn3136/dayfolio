@@ -92,7 +92,7 @@ export default function EventForm({ id, date }) {
         ) : null}
         {!ranged ? <Row label="하루 종일" sep><Toggle value={allDay} onChange={setAllDay} color={theme.a} /></Row> : null}
         {!ranged && !allDay ? <Row label="시간" sep><DateField mode="time" value={time} onChange={setTime} /></Row> : null}
-        <Row label="위에 D-day 띄우기" sep><Toggle value={pinOn} onChange={setPin} color={theme.a} /></Row>
+        <Row label="D-day 표시" sep><Toggle value={pinOn} onChange={setPin} color={theme.a} /></Row>
       </View>
       {hint ? <Text style={st.hint}>{hint}</Text> : null}
 
