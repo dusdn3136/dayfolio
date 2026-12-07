@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Dimensions, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/T';
-import { C, MOODS, dLabel, dayDiff, hasDiary, md, todayStr } from '../constants';
+import { C, MOODS, dText, dTarget, dayDiff, hasDiary, isPinned, md, todayStr } from '../constants';
 import { useApp } from '../store';
 import MonthGrid from '../components/MonthGrid';
 import { IconPen } from '../components/Icons';
@@ -42,7 +42,7 @@ export default function CalendarScreen({ year, month, onMove }) {
   const gridH = viewH && topH ? viewH - topH - 2 : 0;
   const v = data.diary[today];
   const m = v && v.mood != null ? MOODS[v.mood] : null;
-  const dues = data.events.filter((e) => e.kind === 'due' && !e.done && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const dues = data.events.filter((e) => isPinned(e) && !e.done && e.date >= today).sort((a, b) => dTarget(a).localeCompare(dTarget(b)));
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 120 }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)}>
@@ -61,7 +61,7 @@ export default function CalendarScreen({ year, month, onMove }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: -10, marginBottom: 14 }} contentContainerStyle={st.chipsRow}>
           {dues.map((e) => (
             <Pressable key={e.id} style={st.chip} onPress={() => openSheet('event', { id: e.id })}>
-              <Text style={[st.chipD, { color: dayDiff(e.date, today) > 7 ? C.sub : theme.a }]}>{dLabel(e.date)}</Text>
+              <Text style={[st.chipD, { color: dayDiff(dTarget(e), today) > 7 ? C.sub : theme.a }]}>{dText(e)}</Text>
               <Text numberOfLines={1} style={st.chipTx}>{e.title}</Text>
             </Pressable>
           ))}

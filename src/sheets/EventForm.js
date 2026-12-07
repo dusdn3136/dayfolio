@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../components/T';
-import { C, dLabel, md, todayStr, uid } from '../constants';
+import { C, dLabel, isPinned, md, todayStr, uid } from '../constants';
 import { useApp } from '../store';
 import { Chips, DateField, SheetTop, Toggle } from '../components/ui';
 import RangeCalendar from '../components/RangeCalendar';
@@ -21,6 +21,8 @@ export default function EventForm({ id, date }) {
   const [time, setTime] = useState((orig && orig.time) || '09:00');
   const [cat, setCat] = useState(orig ? orig.cat : data.cats[0] && data.cats[0].k);
   const [note, setNote] = useState((orig && orig.note) || '');
+  // 상단 D-day 칩에 띄울지 (안 건드리면 기간 일정은 켜짐, 하루 일정은 꺼짐)
+  const [pin, setPin] = useState(orig ? isPinned(orig) : null);
 
   if (id && !orig) return null;
   const cats = data.cats;
@@ -36,7 +38,8 @@ export default function EventForm({ id, date }) {
     } else {
       patch = { kind: 'event', date: startDate, start: '', time: allDay ? '' : time };
     }
-    Object.assign(patch, { title: t, cat: catValue, note: note.trim() });
+    const isR = !!endDate && endDate !== startDate;
+    Object.assign(patch, { title: t, cat: catValue, note: note.trim(), pinD: pin === null ? isR : pin });
     if (!data.notify || data.notify.on) ensurePermission();
     update((dr) => {
       if (id) Object.assign(dr.events.find((e) => e.id === id), patch);
@@ -61,7 +64,10 @@ export default function EventForm({ id, date }) {
     ]);
 
   const ranged = !!endDate && endDate !== startDate;
-  const hint = ranged ? `${md(startDate)}부터 ${md(endDate)}까지 달력에 막대로 표시되고, 끝나는 날 기준 ${dLabel(endDate)}로 알려드려요.` : '';
+  const pinOn = pin === null ? ranged : pin;
+  const hint = ranged
+    ? `${md(startDate)}부터 ${md(endDate)}까지 달력에 막대로 표시돼요.${pinOn ? ` 시작하는 날 기준 ${dLabel(startDate)}로 위에 띄워드려요.` : ''}`
+    : pinOn ? `${md(startDate)} 기준 ${dLabel(startDate)}로 위에 띄워드려요.` : '';
 
   return (
     <View>
@@ -86,6 +92,7 @@ export default function EventForm({ id, date }) {
         ) : null}
         {!ranged ? <Row label="하루 종일" sep><Toggle value={allDay} onChange={setAllDay} color={theme.a} /></Row> : null}
         {!ranged && !allDay ? <Row label="시간" sep><DateField mode="time" value={time} onChange={setTime} /></Row> : null}
+        <Row label="D-day 표시" sep><Toggle value={pinOn} onChange={setPin} color={theme.a} /></Row>
       </View>
       {hint ? <Text style={st.hint}>{hint}</Text> : null}
 

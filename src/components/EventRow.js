@@ -1,14 +1,14 @@
 import React, { useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
-import { C, D, WD, dLabel, dayDiff, mdShort, todayStr } from '../constants';
+import { C, D, WD, dText, dTarget, dayDiff, mdShort, todayStr } from '../constants';
 import { catOf, useApp } from '../store';
 import { CheckBox } from './ui';
 
 export default function EventRow({ e, withDate, onLongPress, onPressOut }) {
   const { data, update, openSheet, toast, theme } = useApp();
   const cat = catOf(data, e.cat);
-  const far = dayDiff(e.date, todayStr()) > 7;
+  const far = dayDiff(dTarget(e), todayStr()) > 7;
   const d = D(e.date);
 
   // 왼쪽으로 밀면 삭제 버튼, 끝까지 밀면 바로 삭제
@@ -65,7 +65,7 @@ export default function EventRow({ e, withDate, onLongPress, onPressOut }) {
         <View style={st.meta}>
           {e.kind === 'due' ? (
             <>
-              <Text style={[st.badge, far ? st.badgeFar : { color: theme.a, backgroundColor: theme.s }]}>{dLabel(e.date)}</Text>
+              <Text style={[st.badge, far ? st.badgeFar : { color: theme.a, backgroundColor: theme.s }]}>{dText(e)}</Text>
               <Text style={st.metaTx}>{e.start ? `${mdShort(e.start)} ~ ${mdShort(e.date)}` : `${mdShort(e.date)} 마감`}</Text>
             </>
           ) : (
