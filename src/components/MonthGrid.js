@@ -30,7 +30,7 @@ function fitTitle(title, width, fs) {
   return head;
 }
 
-export default function MonthGrid({ year, month, onPressDay, height }) {
+function MonthGrid({ year, month, onPressDay, height }) {
   const [gw, setGw] = React.useState(0);
   const { data, theme } = useApp();
   const today = todayStr();
@@ -109,6 +109,16 @@ export default function MonthGrid({ year, month, onPressDay, height }) {
     return out;
   }, [data.events, year, month, lanesAvail]);
 
+  // 날짜별 메모를 한 번만 정리 (칸마다 전체 메모를 다시 뒤지지 않게 → 달 넘길 때 빨라짐)
+  const memosByDay = useMemo(() => {
+    const map = {};
+    data.memos.forEach((m) => {
+      if (!m.date || isEmptyMemo(m)) return;
+      (map[m.date] = map[m.date] || []).push(m);
+    });
+    return map;
+  }, [data.memos]);
+
   return (
     <View style={{ paddingHorizontal: 8 }} onLayout={(e) => setGw(e.nativeEvent.layout.width - 16)}>
       {weeks.map((wk, wi) => (
@@ -119,7 +129,7 @@ export default function MonthGrid({ year, month, onPressDay, height }) {
               const dy = data.diary[s];
               const out = d.getMonth() !== month;
               const isToday = s === today;
-              const memos = data.memos.filter((m) => m.date === s && !isEmptyMemo(m));
+              const memos = memosByDay[s] || [];
               const memoItems = memos.flatMap((m) => (m.type === 'check' ? m.items : []));
               const memoLeft = memoItems.some((x) => !x.ok);
               const hasMood = dy && dy.mood != null;
@@ -193,3 +203,5 @@ const st = StyleSheet.create({
   holiTx: { fontSize: 10.5, fontWeight: '600', color: C.sun, letterSpacing: -0.5 },
   pillTx: { fontSize: 10.5, fontWeight: '600', color: C.ink, letterSpacing: -0.5 },
 });
+
+export default React.memo(MonthGrid);
