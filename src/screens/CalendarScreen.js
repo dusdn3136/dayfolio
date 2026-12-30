@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Animated, Dimensions, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/T';
 import { C, MOODS, dText, dTarget, dayDiff, hasDiary, isPinned, md, todayStr } from '../constants';
@@ -15,26 +15,30 @@ export default function CalendarScreen({ year, month, onMove }) {
   moveRef.current = onMove;
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.8,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_, g) => slide.setValue(g.dx * 0.6),
+      onPanResponderMove: (_, g) => slide.setValue(g.dx),
       onPanResponderRelease: (_, g) => {
         const W = Dimensions.get('window').width;
         if (Math.abs(g.dx) > 60 || Math.abs(g.vx) > 0.5) {
           const dir = g.dx < 0 ? 1 : -1;
-          Animated.timing(slide, { toValue: -dir * W * 0.5, duration: 120, useNativeDriver: true }).start(() => {
+          // 손가락 방향으로 빠르게 밀어내고 → 달을 바꾼 뒤 → 화면이 다 그려지면 반대쪽에서 들어오게 (끊김 방지)
+          Animated.timing(slide, { toValue: -dir * W * 0.4, duration: 90, useNativeDriver: true }).start(() => {
+            slide.setValue(dir * W * 0.4);
             moveRef.current && moveRef.current(dir);
-            slide.setValue(dir * W * 0.5);
-            Animated.timing(slide, { toValue: 0, duration: 160, useNativeDriver: true }).start();
+            requestAnimationFrame(() => {
+              Animated.timing(slide, { toValue: 0, duration: 140, useNativeDriver: true }).start();
+            });
           });
         } else {
-          Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0, speed: 20 }).start();
         }
       },
       onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start(),
     })
   ).current;
-  const fade = slide.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.3, 1, 0.3], extrapolate: 'clamp' });
+  const fade = slide.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.4, 1, 0.4], extrapolate: 'clamp' });
+  const pressDay = useCallback((s) => openSheet('day', { date: s, tab: 'ev' }), [openSheet]);
   const today = todayStr();
   const [viewH, setViewH] = useState(0);
   const [topH, setTopH] = useState(0);
@@ -75,7 +79,7 @@ export default function CalendarScreen({ year, month, onMove }) {
       </View>
       </View>
       <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }], opacity: fade }}>
-        <MonthGrid year={year} month={month} height={gridH} onPressDay={(s) => openSheet('day', { date: s, tab: 'ev' })} />
+        <MonthGrid year={year} month={month} height={gridH} onPressDay={pressDay} />
       </Animated.View>
 
     </ScrollView>

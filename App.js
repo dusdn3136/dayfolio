@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, Keyboard, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, Keyboard, useWindowDimensions, DeviceEventEmitter, TextInput } from 'react-native';
 import { FONTS, Text } from './src/components/T';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -167,6 +167,32 @@ function SheetHost() {
   const closeRef = useRef(closeSheet);
   closeRef.current = closeSheet;
   useEffect(() => { dragY.setValue(0); }, [sheets.length]);
+  // 지금 입력 중인 칸이 키보드에 가려지면, 시트 안을 스크롤해서 칸이 보이게 올림
+  const scrollRefs = useRef({});
+  const offsets = useRef({});
+  const lastRef = useRef(last);
+  lastRef.current = last;
+  useEffect(() => {
+    const reveal = () => {
+      const inp = TextInput.State.currentlyFocusedInput && TextInput.State.currentlyFocusedInput();
+      const sv = scrollRefs.current[lastRef.current];
+      if (!inp || !sv || !inp.measureInWindow || !sv.measureInWindow) return;
+      inp.measureInWindow((ix, iy, iw, ih) => {
+        sv.measureInWindow((sx, sy, sw, sh) => {
+          const cur = offsets.current[lastRef.current] || 0;
+          const gap = 28;
+          const bottom = sy + sh;
+          if (iy + ih + gap > bottom) sv.scrollTo({ y: cur + (iy + ih + gap - bottom), animated: true });
+          else if (iy < sy + gap) sv.scrollTo({ y: Math.max(0, cur - (sy + gap - iy)), animated: true });
+        });
+      });
+    };
+    const later = () => setTimeout(reveal, 80);
+    const a = DeviceEventEmitter.addListener('dayfolio:reveal', reveal);
+    const b = Keyboard.addListener('keyboardDidShow', later);
+    const c = Keyboard.addListener('keyboardDidChangeFrame', later);
+    return () => { a.remove(); b.remove(); c.remove(); };
+  }, []);
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -204,6 +230,9 @@ function SheetHost() {
             return (
               <ScrollView
                 key={i}
+                ref={(r) => { scrollRefs.current[i] = r; }}
+                onScroll={(e) => { offsets.current[i] = e.nativeEvent.contentOffset.y; }}
+                scrollEventThrottle={32}
                 style={i === last ? { flexGrow: 0, flexShrink: 1 } : { display: 'none' }}
                 keyboardShouldPersistTaps="handled"
                 scrollEnabled={!scrollLock}
