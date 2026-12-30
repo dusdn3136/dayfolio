@@ -251,6 +251,21 @@ function MemosTab({ date }) {
                     <Pressable key={i} style={st.citem} onPress={toggle}>
                       <CheckBox on={x.ok} onPress={toggle} />
                       <Text style={[st.citemTx, x.ok && st.done]}>{x.t}</Text>
+                      {/* 항목 하나만 지우기 */}
+                      <Pressable
+                        hitSlop={10}
+                        style={{ padding: 4 }}
+                        accessibilityLabel={`${x.t} 삭제`}
+                        onPress={() =>
+                          update((dr) => {
+                            const mm = dr.memos.find((v) => v.id === m.id);
+                            mm.items.splice(i, 1);
+                            mm.updated = Date.now();
+                          })
+                        }
+                      >
+                        <IconX size={14} color={C.faint} />
+                      </Pressable>
                     </Pressable>
                   );
                 })}
