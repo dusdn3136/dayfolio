@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { Animated, Dimensions, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../components/T';
 import { C, MOODS, dText, dTarget, dayDiff, hasDiary, isPinned, md, todayStr } from '../constants';
 import { useApp } from '../store';
@@ -10,34 +10,20 @@ import Mochi from '../components/Mochi';
 export default function CalendarScreen({ year, month, onMove }) {
   const { data, theme, openSheet } = useApp();
   // 달력을 좌우로 밀어서 이전 달 / 다음 달
-  const slide = useRef(new Animated.Value(0)).current;
-  const moveRef = useRef(onMove);
-  moveRef.current = onMove;
-  const pan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_, g) => slide.setValue(g.dx),
-      onPanResponderRelease: (_, g) => {
-        const W = Dimensions.get('window').width;
-        if (Math.abs(g.dx) > 60 || Math.abs(g.vx) > 0.5) {
-          const dir = g.dx < 0 ? 1 : -1;
-          // 손가락 방향으로 빠르게 밀어내고 → 달을 바꾼 뒤 → 화면이 다 그려지면 반대쪽에서 들어오게 (끊김 방지)
-          Animated.timing(slide, { toValue: -dir * W * 0.4, duration: 90, useNativeDriver: true }).start(() => {
-            slide.setValue(dir * W * 0.4);
-            moveRef.current && moveRef.current(dir);
-            requestAnimationFrame(() => {
-              Animated.timing(slide, { toValue: 0, duration: 140, useNativeDriver: true }).start();
-            });
-          });
-        } else {
-          Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0, speed: 20 }).start();
-        }
-      },
-      onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start(),
-    })
-  ).current;
-  const fade = slide.interpolate({ inputRange: [-300, 0, 300], outputRange: [0.4, 1, 0.4], extrapolate: 'clamp' });
+  // 이전·이번·다음 달을 옆으로 나란히 깔아두고 폰 자체 스크롤로 넘김 → 손가락을 끊김 없이 따라옴
+  const W = useWindowDimensions().width;
+  const pager = useRef(null);
+  const pages = [-1, 0, 1].map((o) => {
+    const d = new Date(year, month + o, 1);
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
+  const center = useCallback(() => pager.current && pager.current.scrollTo({ x: W, animated: false }), [W]);
+  // 달이 바뀌면(밀기·오늘·달 고르기) 다시 가운데 페이지로 (화면에 그려지기 전에 맞춰서 깜빡임 없음)
+  useLayoutEffect(() => { center(); }, [year, month, center]);
+  const onPageEnd = (e) => {
+    const p = Math.round(e.nativeEvent.contentOffset.x / W);
+    if (p !== 1 && onMove) onMove(p - 1);
+  };
   const pressDay = useCallback((s) => openSheet('day', { date: s, tab: 'ev' }), [openSheet]);
   const today = todayStr();
   const [viewH, setViewH] = useState(0);
@@ -78,9 +64,23 @@ export default function CalendarScreen({ year, month, onMove }) {
         ))}
       </View>
       </View>
-      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: slide }], opacity: fade }}>
-        <MonthGrid year={year} month={month} height={gridH} onPressDay={pressDay} />
-      </Animated.View>
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        directionalLockEnabled
+        nestedScrollEnabled
+        contentOffset={{ x: W, y: 0 }}
+        onLayout={center}
+        onMomentumScrollEnd={onPageEnd}
+      >
+        {pages.map((pg, i) => (
+          <View key={i} style={{ width: W }}>
+            <MonthGrid year={pg.y} month={pg.m} height={gridH} onPressDay={pressDay} />
+          </View>
+        ))}
+      </ScrollView>
 
     </ScrollView>
   );
