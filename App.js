@@ -232,6 +232,8 @@ function SheetHost() {
                 key={i}
                 ref={(r) => { scrollRefs.current[i] = r; }}
                 onScroll={(e) => { offsets.current[i] = e.nativeEvent.contentOffset.y; }}
+                // 체크리스트에 항목이 추가돼서 내용이 길어져도, 입력 중인 칸을 다시 키보드 위로
+                onContentSizeChange={() => { if (i === lastRef.current) setTimeout(() => DeviceEventEmitter.emit('dayfolio:reveal'), 30); }}
                 scrollEventThrottle={32}
                 style={i === last ? { flexGrow: 0, flexShrink: 1 } : { display: 'none' }}
                 keyboardShouldPersistTaps="handled"
