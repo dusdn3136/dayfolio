@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { StyleSheet, Text as RNText, TextInput as RNTextInput } from 'react-native';
+import { DeviceEventEmitter, StyleSheet, Text as RNText, TextInput as RNTextInput } from 'react-native';
 
 // 앱 전체 글꼴: 스위트(SUITE, SIL 오픈 폰트 라이선스)
 // 안드로이드는 굵기(fontWeight)만으로 글꼴 파일을 못 고르기 때문에 굵기별 글꼴 이름으로 바꿔줌
@@ -39,11 +39,15 @@ export const Text = forwardRef(function Text(props, ref) {
 const fixDots = (t) => (t && t.includes('\u2026') ? t.replace(/\u2026/g, '...') : t);
 
 export const TextInput = forwardRef(function TextInput(props, ref) {
-  const { onChangeText } = props;
+  const { onChangeText, onFocus, onContentSizeChange } = props;
+  // 입력칸을 누르거나 글이 길어져 줄이 늘면, 시트가 그 칸을 키보드 위로 올려 보여주게 알림
+  const reveal = () => setTimeout(() => DeviceEventEmitter.emit('dayfolio:reveal'), 60);
   return (
     <RNTextInput
       ref={ref}
       {...props}
+      onFocus={(e) => { reveal(); onFocus && onFocus(e); }}
+      onContentSizeChange={(e) => { reveal(); onContentSizeChange && onContentSizeChange(e); }}
       onChangeText={onChangeText ? (t) => onChangeText(fixDots(t)) : undefined}
       style={withFont(props.style)}
     />
